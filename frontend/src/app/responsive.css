@@ -1,0 +1,192 @@
+/*
+ * Additive responsive layer — hand-written, NOT part of the auto-generated crm.css.
+ *
+ * Hard rule: every single selector below lives inside an `@media (max-width: …)`
+ * query. That guarantees the app renders pixel-identical to the original
+ * AppleGlobalcare-CRM.html at normal/desktop/tablet-landscape widths (>1024px) —
+ * crm.css itself is untouched — while phones and small tablets get a properly
+ * reflowed, non-overflowing, touch-friendly layout instead of the original's fixed
+ * widths, 2-column grids and single-line toolbars breaking or forcing sideways
+ * scrolling of the whole page.
+ *
+ * Loaded after crm.css, so same-specificity class/id rules here win by source
+ * order; inline style="" attributes baked into the ported screen HTML need
+ * `!important` to be overridden, used sparingly and only inside media queries.
+ */
+
+/* ============================================================
+   ≤1024px — the original's own breakpoint already collapses the
+   sidebar into .mobilenav. We only add a few safety nets here.
+   ============================================================ */
+@media (max-width: 1024px) {
+  html, body { overflow-x: hidden; }
+  .app { width: 100%; }
+  /* Mobile/tablet browsers resize the viewport as their address bar and toolbars
+     show/hide on scroll, so a bare 100vh (fixed at initial load) either leaves a
+     gap under the content or clips the bottom of it once the chrome collapses.
+     100dvh ("dynamic viewport height") tracks that in real time. Declared *after*
+     the existing 100vh so unsupported browsers (rare pre-2022 engines) simply
+     keep the 100vh value above — this is a pure progressive enhancement, not a
+     replacement. Desktop (>1024px) is untouched; that's a fixed-chrome context
+     where 100vh was never a problem. */
+  .app { height: 100dvh; }
+  .content { padding: 14px 16px 22px; }
+
+  /* 4/6-col blueprint grids are too tight once the rail is gone but the viewport
+     is still tablet-sized; step them down a notch. */
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* iOS Safari zooms in on focus if a form control's font-size is under 16px. */
+  .fld input, .fld select, .fld textarea, .dd, #viewas, .wed, .comp textarea,
+  .findbox input, .crow input { font-size: 16px; }
+}
+
+/* ============================================================
+   ≤900px — tablets (portrait) and large phones: the 2-column
+   .stack grid and multi-kpi rows need to start giving up columns.
+   ============================================================ */
+@media (max-width: 900px) {
+  .stack { grid-template-columns: 1fr; }
+  .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* KPI rows: 2 per line instead of cramming 3-6 into one row. */
+  .row:has(.kpi) { flex-wrap: wrap; }
+  .row > .kpi { flex: 1 1 calc(50% - 9px); min-width: 180px; }
+
+  /* The two fixed 300px sidebars (Rx verification queue, Admin desk picker) —
+     stack above their companion column instead of squeezing it. */
+  .row:has(> [style*="width:300px"]) { flex-direction: column; }
+  .row > [style*="width:300px"] { width: 100% !important; }
+}
+
+/* ============================================================
+   ≤760px — phones (landscape) and small tablets.
+   ============================================================ */
+@media (max-width: 760px) {
+  .content { padding: 12px 12px 20px; }
+
+  /* Topbar: let it wrap to a second line instead of clipping the "View as"
+     selector, theme switcher and avatar off the edge of the screen. */
+  .top {
+    height: auto;
+    min-height: 58px;
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 10px 14px;
+  }
+  .top h1 { white-space: normal; font-size: 15px; }
+  .top .themes,
+  .top .vwrap,
+  .top #reset-demo,
+  .top .me {
+    margin-left: 0 !important;
+  }
+  .top .me { padding-left: 10px; margin-left: auto !important; }
+  .top > div:first-child { flex: 1 1 100%; }
+
+  /* Notifications flyout: anchor inside the viewport instead of a fixed
+     right:260px offset that pushes it half off-screen on a narrow phone. */
+  #nb-panel { left: 12px; right: 12px; top: 60px; width: auto; }
+
+  /* Compose-window formatting popovers/menus (emoji picker, colour palette,
+     insert-link/more menu) are absolutely positioned with a fixed min-width
+     (220-230px) and no viewport clamp; on a ~320-360px phone that can run past
+     the right edge depending on where their toggle button sits. Clamp instead
+     of letting them dictate an unbounded box. */
+  .wpal, .wmenu { max-width: calc(100vw - 24px); }
+  .wmenu .lk input, .wmenu .pick input { width: 100%; max-width: 170px; }
+
+  /* Case flow bar + mobile nav strip: confirm momentum scrolling, no wrap jank. */
+  .flowbar, .mobilenav { -webkit-overflow-scrolling: touch; }
+  .flowbar { flex-wrap: nowrap; overflow-x: auto; padding: 8px 14px; }
+
+  /* The Gmail-style compose window's own ≤760px rule in crm.css only overrides
+     the base .cmpw; it doesn't touch .cmpw.min (width:300px) or .cmpw.max
+     (right:calc(50% - 500px), width:1000px) — both of which have equal or
+     higher specificity and so still win on a real phone, leaving the
+     minimized/maximized compose window the wrong width or pushed off-screen
+     sideways. Force every compose state back to the same full-bleed, in-bounds
+     box on narrow screens. */
+  .cmpw.min, .cmpw.max { right: 0; width: 100vw; max-width: 100vw; }
+
+  /* Icon-only controls (notification bell, theme swatches) sit well under the
+     44x44px minimum comfortable tap target on a real phone; pad their hit area
+     without changing their visible size. */
+  .iconbtn { min-width: 40px; min-height: 40px; }
+  .sw { min-width: 38px; min-height: 36px; }
+
+  /* Any toolbar row the original marked flex-wrap:nowrap can now scroll sideways
+     instead of clipping or forcing the whole page wider. */
+  .mailbar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .mailbar.find { flex-wrap: wrap; }
+  .findbox { flex: 1 1 100%; max-width: 100%; }
+
+  /* Forms: let every field take the full row instead of a 150-260px min-width
+     forcing several side-by-side fields to overflow a narrow screen. */
+  .frm { gap: 10px; }
+  .fld, .fld.w1, .fld.w2 { min-width: 0; flex: 1 1 100%; }
+
+  /* KPI rows: one per line on phones; icon keeps its spot, text reflows under it. */
+  .row > .kpi { flex: 1 1 100%; }
+  .row > .kpi .k { padding-right: 44px; }
+  .row > .kpi .v { font-size: 22px; }
+
+  .grid3, .grid4 { grid-template-columns: 1fr; }
+  .grid6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Wide data tables: scroll the table itself sideways rather than the page. */
+  .card:has(table), .pad:has(table), .tblwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .gm { min-width: 640px; }
+
+  /* Document viewer & generic form sheet: original padding is print-document
+     sized; shrink it so the content isn't mostly whitespace on a phone. */
+  #docsheet { padding: 22px 18px 26px; }
+  #docsheet .grid2 { grid-template-columns: 1fr; }
+  .gf-hd, .gf-body, .gf-ft { padding-left: 16px; padding-right: 16px; }
+
+  .page { padding: 20px 10px 32px; }
+  .ph { max-width: 100%; margin: 20px auto; }
+}
+
+/* ============================================================
+   ≤480px — small phones.
+   ============================================================ */
+@media (max-width: 480px) {
+  body { font-size: 13px; }
+  .content { padding: 10px 10px 18px; }
+  .ch { padding: 16px 16px 4px; }
+  .pad { padding: 12px 16px 18px; }
+  th, td { padding: 10px 12px; }
+  .roomy td, .roomy th { padding: 12px; }
+
+  .row > .kpi { padding: 14px 14px 12px 16px; }
+  .row > .kpi .v { font-size: 20px; }
+  .row > .kpi .ico { width: 34px; height: 34px; top: 12px; right: 12px; }
+  .row > .kpi .ico svg { width: 18px; height: 18px; }
+
+  .me > div:last-child > div:last-child { display: none; } /* role caption under the name */
+  /* Overrides the ≤760px touch-target bump (min-width/min-height:38/36px) back
+     down: at this width four swatches plus their gaps no longer fit comfortably
+     even wrapped, so the original design's intentional shrink to 26px wins here
+     instead — min-width/min-height must be reset explicitly since a smaller
+     min-* set later in the cascade is what overrides a larger one, not width/height
+     alone (min-width always wins over a conflicting width otherwise). */
+  .top .themes .sw { width: 26px; height: 26px; min-width: 26px; min-height: 26px; }
+
+  .grid6 { grid-template-columns: 1fr 1fr; }
+
+  /* Gmail-style compose window already handles its own ≤760px full-bleed rule in
+     crm.css; just tighten the generic form sheet further here. */
+  .gf-sheet { border-radius: 0; width: 100vw; max-height: 100vh; }
+  #gform { padding: 0; }
+}
+
+/* ============================================================
+   Short viewports (landscape phones) — avoid the 600px min-height
+   floor forcing a taller-than-viewport page with nothing to show for it.
+   ============================================================ */
+@media (max-height: 480px) and (max-width: 1024px) {
+  .app { min-height: 0; height: 100vh; }
+  .app { height: 100dvh; } /* same progressive-enhancement reasoning as the ≤1024px rule above */
+}

@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2021",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    // Keep the incremental build cache *inside* dist/ (not at the project
+    // root) so it always shares dist's lifecycle. nest-cli.json has
+    // "deleteOutDir": true, which wipes dist/ on every `nest build`/`nest
+    // start`. If the .tsbuildinfo cache lived outside dist (the previous
+    // default location), deleteOutDir would remove the compiled output but
+    // leave the cache behind — so the next build compares sources against a
+    // cache describing output that no longer exists, concludes "nothing
+    // changed", and silently skips emitting anything at all. That produces
+    // a misleading "Found 0 errors" with no dist/main.js ever created,
+    // which crashes immediately with MODULE_NOT_FOUND. Co-locating the
+    // cache with dist means deleteOutDir removes both together every time,
+    // so the cache can never outlive (and go stale relative to) the output
+    // it was computed from.
+    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo",
+    "skipLibCheck": true,
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "strictBindCallApply": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  }
+}

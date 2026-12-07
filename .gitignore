@@ -1,0 +1,14 @@
+# root-level ignore — frontend/ and backend/ each have their own, more
+# specific .gitignore; this one covers things that can appear at the repo root.
+node_modules/
+.DS_Store
+*.log
+.env
+.env.local
+!**/.env.example
+!**/.env.local.example
+
+# the original single-file prototype and its extraction workspace: reference
+# only, not part of the shipped apps. Kept out of the repository on purpose.
+extracted/
+AppleGlobalcare-CRM.html
