@@ -228,7 +228,14 @@ export class EmailService {
 
       const existing = await this.prisma.ticket.findUnique({
         where: { gmailMessageId: m.id },
-        include: { messages: { where: { side: 'IN' }, orderBy: { sentAt: 'asc' as const }, take: 1 } },
+        include: {
+          messages: {
+            where: { side: 'IN' },
+            orderBy: { sentAt: 'asc' as const },
+            take: 1,
+            include: { attachments: { select: { id: true } } },
+          },
+        },
       });
 
       // format: 'full' (not 'metadata') — 'metadata' only returns headers, so
@@ -254,11 +261,18 @@ export class EmailService {
       const fullBody = this.extractMessageBody(msg.data.payload) || msg.data.snippet || '';
       const preview = msg.data.snippet ?? fullBody.slice(0, 120);
       // Gmail's own Date header is the real moment this email was sent/
-      // received — used for both the opening message's sentAt and the
+      // received -- used for both the opening message's sentAt and the
       // ticket's lastMessageAt (the mailbox list's "time received" column),
       // so synced mail shows when it actually arrived, not whenever the sync
       // happened to run.
       const sentAt = date ? new Date(date) : new Date();
+      // Files the sender actually attached to this email -- previously
+      // skipped entirely (only the text body was ever read out of Gmail's
+      // response), which is why nothing a customer attached ever showed up
+      // on the synced ticket even though the manual reply/compose
+      // attachment feature worked fine. Fetches each part's real bytes via
+      // Gmail's attachments.get API (see fetchAttachmentParts below).
+      const attachmentsData = await this.fetchAttachmentParts(gmail, m.id, msg.data.payload);
 
       if (existing) {
         // One-time backfill: tickets synced before the full-body extraction
@@ -274,6 +288,19 @@ export class EmailService {
             where: { id: existingMessage.id },
             data: { body: fullBody },
           });
+        }
+        // Same backfill idea, for attachments: tickets synced before this
+        // fix have a message row with zero TicketAttachment children even
+        // when the original email genuinely had files attached, since the
+        // old code never read them out of Gmail's payload at all. If we can
+        // now see real attachment parts on this message and none are stored
+        // yet, add them -- never duplicates (only fires when the stored
+        // count is 0), and never removes anything already there.
+        if (existingMessage && existingMessage.attachments.length === 0 && attachmentsData.length > 0) {
+          await this.prisma.ticketAttachment.createMany({
+            data: attachmentsData.map((a) => ({ ...a, messageId: existingMessage.id })),
+          });
+          await this.prisma.ticket.update({ where: { id: existing.id }, data: { hasAttachment: true } });
         }
         continue;
       }
@@ -293,6 +320,7 @@ export class EmailService {
           folder: TicketFolder.INBOX,
           status: TicketStatus.OPEN,
           priority: 'NORMAL',
+          hasAttachment: attachmentsData.length > 0,
           gmailMessageId: m.id,
           emailAccountId: account.id,
           ownerId: userId,
@@ -304,6 +332,7 @@ export class EmailService {
                 channel: 'EMAIL',
                 body: fullBody,
                 sentAt,
+                attachments: attachmentsData.length ? { create: attachmentsData } : undefined,
               },
             ],
           },
@@ -354,8 +383,86 @@ export class EmailService {
         .replace(/\s+/g, ' ')
         .trim();
     }
-
     return '';
+  }
+
+  // A file size limit mirroring tickets.controller.ts's ATTACHMENT_LIMITS
+  // (10 MB/file) for manually-uploaded attachments -- applied here too so a
+  // single unusually large inbound email attachment can't make a sync run
+  // balloon in memory/DB size. Larger attachments are simply skipped (the
+  // rest of the email -- subject, body, other attachments -- still syncs
+  // normally); this only ever *loses* an oversized attachment, never the
+  // whole message.
+  private static readonly MAX_SYNCED_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+
+  // Walks a Gmail message's MIME tree collecting every part that is a real
+  // attachment (has a filename and either inline body.data or an
+  // attachmentId pointing at separately-stored bytes), then downloads each
+  // one's actual bytes via gmail.users.messages.attachments.get -- Gmail's
+  // 'full' format (used by the messages.get call in syncEmails) only
+  // returns attachment *metadata* (filename/mimeType/size/attachmentId)
+  // inline; the file bytes themselves are deliberately left out of that
+  // response and must be fetched with this separate call per attachment.
+  private async fetchAttachmentParts(
+    gmail: ReturnType<typeof google.gmail>,
+    messageId: string,
+    payload: any,
+  ): Promise<{ filename: string; mimeType: string; size: number; data: Buffer }[]> {
+    if (!payload) return [];
+
+    const parts: any[] = [];
+    const walk = (p: any) => {
+      if (!p) return;
+      if (p.filename && (p.body?.attachmentId || p.body?.data)) parts.push(p);
+      if (p.parts) p.parts.forEach(walk);
+    };
+    walk(payload);
+
+    const results: { filename: string; mimeType: string; size: number; data: Buffer }[] = [];
+    for (const part of parts) {
+      const size: number = part.body?.size ?? 0;
+      if (size > EmailService.MAX_SYNCED_ATTACHMENT_SIZE) {
+        this.logger.warn(
+          `Skipping oversized attachment "${part.filename}" (${size} bytes) on Gmail message ${messageId}`,
+        );
+        continue;
+      }
+      try {
+        let base64Data: string | null | undefined = part.body?.data;
+        // Most real attachments come back with only an attachmentId inline
+        // (Gmail stores the bytes separately once a message is reasonably
+        // sized) -- fetch them explicitly. A few small inline parts (e.g. a
+        // signature image) may already carry body.data directly, in which
+        // case no extra call is needed.
+        if (!base64Data && part.body?.attachmentId) {
+          const att = await gmail.users.messages.attachments.get({
+            userId: 'me',
+            messageId,
+            id: part.body.attachmentId,
+          });
+          base64Data = att.data.data;
+        }
+        if (!base64Data) continue;
+        // Gmail base64url-encodes attachment bytes (RFC 4648 §5: '-'/'_'
+        // instead of '+'/'/', no padding) -- plain base64 decoding would
+        // silently corrupt any byte sequence containing those two
+        // characters, so the url-safe characters must be normalised first.
+        const normalised = base64Data.replace(/-/g, '+').replace(/_/g, '/');
+        const buffer = Buffer.from(normalised, 'base64');
+        results.push({
+          filename: part.filename,
+          mimeType: part.mimeType || 'application/octet-stream',
+          size: buffer.length,
+          data: buffer,
+        });
+      } catch (err) {
+        this.logger.warn(
+          `Failed to fetch attachment "${part.filename}" on Gmail message ${messageId}`,
+          err as Error,
+        );
+      }
+    }
+    return results;
   }
 
   async listAccounts(userId: string) {
