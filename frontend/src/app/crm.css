@@ -24,6 +24,20 @@
 
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:#0f1b2a;font-family:var(--font-inter),"Inter","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+/* Every "fake button" in this app is a plain <span>/<div> with an onClick
+   handler rather than a real <button> element, so none of them get a
+   browser-default pointer cursor on hover — across the whole app (not just
+   the ticket mailbox) they looked inert, like plain text/labels, until you
+   actually clicked them. This single rule covers every clickable class used
+   anywhere (toolbar buttons, tabs, chips, checkboxes, star/delete icons,
+   pagination arrows, nav items, ...) so hovering any of them always shows
+   the hand cursor, same as a real <button> would. Buttons that are
+   deliberately disabled (`.off`, `pointer-events:none` via inline style)
+   fall back to their own cursor via the second rule below. */
+.btn,.tab,.ctab,.fchip,.cb,.ck,.st,.rowdel,.ch .act,[data-go],.wb,.wsel,
+.canned span,.lbsw,.chips .chip b,.cfiles .att b,.hb,.sechd,.nbi,.fstep,
+.gf-x,.mobilenav span,#viewas,.wr,.crow .ccl,.copts label{cursor:pointer}
+.btn.off,.fchip.off,[disabled],[aria-disabled="true"]{cursor:default}
 a{color:var(--accent);text-decoration:none}
 a:hover{color:var(--accent-d)}
 .app{display:flex;width:1440px;min-height:1100px;background:var(--page)}
@@ -174,6 +188,7 @@ th{padding:12px 26px}
 td{padding:15px 26px}
 .kpi{padding:15px 18px 16px}
 .gm{width:100%;border-collapse:collapse;table-layout:fixed}
+.gm tbody tr{cursor:pointer}
 .gm td{padding:6px 10px;border-bottom:1px solid #f3f5f8;font-size:12.5px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gm tr.rd:hover td{background:#f2f6fc}
 .gm tr.ur:hover td{background:#fff}
@@ -181,6 +196,9 @@ td{padding:15px 26px}
 .gm tr.ur td{color:#202124;background:#fff;box-shadow:inset 0 -1px 0 #e3e8ef}
 .gm tr.ur td:first-child{box-shadow:inset 0 -1px 0 #e3e8ef}
 .gm tr.ur td b{font-weight:600}
+.rowdel{opacity:0;visibility:hidden;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;color:#8b98ab;cursor:pointer;transition:opacity .12s,background .12s,color .12s}
+.gm tr:hover .rowdel{opacity:1;visibility:visible}
+.rowdel:hover{background:#fbe9e9;color:#9c2c2c}
 .cb{width:15px;height:15px;border:1.5px solid #c7d0dc;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:10px;color:#fff}
 .cb.on{background:var(--accent);border-color:var(--accent)}
 .st{color:#d5dce5}

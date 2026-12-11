@@ -45,6 +45,9 @@ import { HolidaysModule } from './holidays/holidays.module';
 // Admin
 import { SettingsModule } from './settings/settings.module';
 
+// Email / Gmail
+import { EmailModule } from './email/email.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [configuration] }),
@@ -80,6 +83,8 @@ import { SettingsModule } from './settings/settings.module';
     HolidaysModule,
 
     SettingsModule,
+
+    EmailModule,
   ],
   controllers: [HealthController],
   providers: [

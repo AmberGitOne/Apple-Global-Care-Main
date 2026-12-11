@@ -6,6 +6,15 @@ export default () => ({
   port: parseInt(process.env.PORT || '4000', 10),
   apiPrefix: process.env.API_PREFIX || 'api/v1',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  // Origin of the Next.js frontend, e.g. http://localhost:3000 in dev or
+  // https://apple-global-care-main.vercel.app in production. Used to build
+  // *absolute* redirect URLs back to the SPA after the Gmail OAuth consent
+  // screen (see email.controller.ts's /callback) — a relative path like
+  // "/inbox" there would send the browser to the backend's own origin
+  // instead (localhost:4000), since that's where the redirect response
+  // itself is served from. Falls back to corsOrigin, which is already set
+  // to the frontend's origin in every environment this app runs in.
+  frontendUrl: (process.env.FRONTEND_URL || process.env.CORS_ORIGIN || 'http://localhost:3000').replace(/\/$/, ''),
 
   database: {
     url: process.env.DATABASE_URL,
@@ -21,6 +30,13 @@ export default () => ({
   throttle: {
     ttl: parseInt(process.env.THROTTLE_TTL || '60', 10),
     limit: parseInt(process.env.THROTTLE_LIMIT || '120', 10),
+  },
+
+  // ---- Gmail OAuth / inbound email (mail inbox) ----
+  gmail: {
+    clientId: process.env.GMAIL_CLIENT_ID,
+    clientSecret: process.env.GMAIL_CLIENT_SECRET,
+    redirectUri: process.env.GMAIL_REDIRECT_URI || 'https://apple-global-care-main.onrender.com/api/v1/email/callback',
   },
 
   // ---- Outbound email (for sending PI/PO PDFs to customers/suppliers) ----

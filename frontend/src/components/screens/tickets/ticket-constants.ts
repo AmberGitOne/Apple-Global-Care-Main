@@ -1,4 +1,25 @@
-import type { Department, TicketChannel, TicketFolder, TicketPriority } from "@/lib/api";
+import type { Department, TicketChannel, TicketFolder, TicketPriority, TicketStatus } from "@/lib/api";
+
+// Deal-pipeline stage label/pill colours shown per row in the mailbox list
+// (mirrors the Deal pipeline progress bar in TicketDetailPanel.tsx) — lets
+// the list show at a glance where each conversation stands without opening
+// it, matching the reference Email Inbox design's "Unanswered"/"Answered"
+// pill, extended to all five pipeline stages.
+export const STATUS_LABEL: Record<TicketStatus, string> = {
+  OPEN: "Unanswered",
+  ANSWERED: "Answered",
+  QUOTATION_SENT: "Quotation Sent",
+  FOLLOW_UP: "Follow-up",
+  DEAL_CLOSED: "Deal Closed",
+};
+
+export const STATUS_PILL_STYLE: Record<TicketStatus, { background: string; color: string }> = {
+  OPEN: { background: "#fdf1dc", color: "#8a5806" },
+  ANSWERED: { background: "#e6f6ea", color: "#1e7d34" },
+  QUOTATION_SENT: { background: "#ede9fe", color: "#6d28d9" },
+  FOLLOW_UP: { background: "#fef3c7", color: "#92400e" },
+  DEAL_CLOSED: { background: "#d1fae5", color: "#047857" },
+};
 
 // Colour/label maps mirror the legacy runtime's CHANCOL/CHANTAG/DESKCOL objects
 // (frontend/src/lib/legacy/runtime.js), re-keyed onto the backend's actual enum

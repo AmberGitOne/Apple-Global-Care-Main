@@ -85,9 +85,17 @@ async function refreshAccessToken(): Promise<boolean> {
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, skipAuth, skipRefreshRetry, headers, ...rest } = options;
 
+  // FormData bodies (file uploads — see api.postForm below) must NOT be
+  // JSON.stringify'd or given an explicit Content-Type: the browser sets its
+  // own `multipart/form-data; boundary=...` header automatically only when
+  // the fetch body is a real FormData instance and Content-Type is left
+  // unset. Setting it manually (or stringifying the FormData, which turns it
+  // into "[object FormData]") silently breaks the upload with no clear error.
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+
   const doFetch = async (): Promise<Response> => {
     const finalHeaders: HeadersInit = {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...headers,
     };
     if (!skipAuth) {
@@ -97,7 +105,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     return fetch(`${API_BASE_URL}${path}`, {
       ...rest,
       headers: finalHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
     });
   };
 

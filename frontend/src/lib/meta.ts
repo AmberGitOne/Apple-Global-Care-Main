@@ -2,6 +2,10 @@
 import type { ScreenKey } from "./screens-data";
 
 export const SCREEN_META: Partial<Record<ScreenKey, [string, string]>> = {
+  "inbox": [
+    "Mail",
+    "Inbox"
+  ],
   "command": [
     "Operations",
     "Command Centre"

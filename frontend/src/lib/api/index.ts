@@ -9,8 +9,8 @@ export * from "./types";
 export { authApi } from "./resources/auth";
 export type { LoginPayload, RegisterPayload } from "./resources/auth";
 
-export { ticketsApi } from "./resources/tickets";
-export type { Ticket, TicketMessage, CreateTicketPayload, QueryTicketsParams } from "./resources/tickets";
+export { ticketsApi, fetchAttachmentBlobUrl } from "./resources/tickets";
+export type { Ticket, TicketMessage, TicketAttachment, CreateTicketPayload, QueryTicketsParams } from "./resources/tickets";
 
 export { labelsApi } from "./resources/labels";
 export type { Label } from "./resources/labels";
@@ -90,3 +90,6 @@ export type {
   QueryDocumentsParams,
   SendDocumentPayload,
 } from "./resources/documents";
+
+export { emailApi } from "./resources/email";
+export type { EmailAccount } from "./resources/email";

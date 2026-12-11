@@ -15,6 +15,10 @@ export type TicketFolder = "INBOX" | "SENT" | "DRAFTS" | "SPAM" | "TRASH" | "CLO
 export type TicketPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 export type TicketChannel = "EMAIL" | "WHATSAPP" | "WEB_FORM" | "PHONE" | "CHAT";
 export type MessageSide = "IN" | "OUT" | "NOTE";
+// Deal pipeline (Open -> Answered -> Quotation Sent -> Follow-up -> Deal
+// Closed), tracked independently of `folder`/`unread` — see
+// backend/prisma/schema.prisma's TicketStatus enum.
+export type TicketStatus = "OPEN" | "ANSWERED" | "QUOTATION_SENT" | "FOLLOW_UP" | "DEAL_CLOSED";
 
 export type RfqLineState = "IN" | "WAITING" | "DECLINED";
 export type QuoteStatus = "DRAFT" | "SENT" | "ACCEPTED" | "EXPIRED";

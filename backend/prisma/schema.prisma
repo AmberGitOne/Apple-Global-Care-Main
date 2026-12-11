@@ -82,6 +82,7 @@ model User {
   employee        Employee?
   customerAccountsOwned CustomerAccount[]
   commercialDocuments CommercialDocument[]
+  emailAccounts   EmailAccount[]
 
   @@index([role])
   @@map("users")
@@ -98,6 +99,21 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+model EmailAccount {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailAddress   String
+  accessToken    String
+  refreshToken   String?
+  tokenExpiry    DateTime
+  connectedAt    DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  tickets        Ticket[]
+
+  @@map("email_accounts")
 }
 
 model AuditLog {
@@ -125,6 +141,14 @@ enum TicketFolder {
   SPAM
   TRASH
   CLOSED
+}
+
+enum TicketStatus {
+  OPEN
+  ANSWERED
+  QUOTATION_SENT
+  FOLLOW_UP
+  DEAL_CLOSED
 }
 
 enum TicketPriority {
@@ -165,14 +189,33 @@ model Ticket {
   caseId      String?
   case        PatientCase?   @relation(fields: [caseId], references: [id], onDelete: SetNull)
 
+  emailAccountId String?
+  emailAccount   EmailAccount? @relation(fields: [emailAccountId], references: [id], onDelete: SetNull)
+
+  gmailMessageId String?      @unique // Gmail message ID, prevents duplicate imports
+  status       TicketStatus   @default(OPEN) // Deal pipeline: Open → Answered → Quotation Sent → Follow-up → Deal Closed
+
   messages    TicketMessage[]
   labels      TicketLabel[]
 
   createdAt   DateTime       @default(now())
+  // `updatedAt` is a general last-touched bookkeeping stamp — Prisma's
+  // `@updatedAt` bumps it on *any* write to the row (opening the ticket to
+  // mark it read, starring it, toggling a label, changing the deal-pipeline
+  // status, ...), not just when a new message actually arrives. The mailbox
+  // list's "time received" column was reading this field, which is why it
+  // showed the time you last clicked the ticket rather than when the email
+  // actually came in. `lastMessageAt` is written only by code that adds a
+  // real inbound/outbound message (see tickets.service.ts's addMessage() and
+  // email.service.ts's syncEmails(), which sets it from Gmail's own Date
+  // header) — this is the field the mailbox list/sort now use instead.
   updatedAt   DateTime       @updatedAt
+  lastMessageAt DateTime     @default(now())
 
   @@index([folder, desk])
   @@index([priority])
+  @@index([status])
+  @@index([lastMessageAt])
   @@map("tickets")
 }
 
@@ -194,8 +237,29 @@ model TicketMessage {
   isNote    Boolean     @default(false)
   sentAt    DateTime    @default(now())
 
+  attachments TicketAttachment[]
+
   @@index([ticketId])
   @@map("ticket_messages")
+}
+
+// File attached to a ticket's opening message or a reply/note. Stored as raw
+// bytes in Postgres (not on local disk and not in an external object store)
+// so a single Supabase connection string is the only infrastructure this
+// feature needs — fine at the CRM's current email-attachment scale, where
+// each file is typically a document/photo a few MB at most, not large media.
+model TicketAttachment {
+  id        String        @id @default(cuid())
+  messageId String
+  message   TicketMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime      @default(now())
+
+  @@index([messageId])
+  @@map("ticket_attachments")
 }
 
 model Label {

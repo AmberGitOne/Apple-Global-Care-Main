@@ -9,6 +9,7 @@
 // `hidden` toggling, and nav/flowbar/URL sync are all still driven by the legacy
 // router exactly as before — only the *content* of that one screen is now live.
 import { SCREEN_KEYS, SCREEN_HTML, type ScreenKey } from "@/lib/screens-data";
+import InboxScreen from "@/components/screens/inbox/InboxScreen";
 import TicketsScreen from "@/components/screens/tickets/TicketsScreen";
 import AdminScreen from "@/components/screens/admin/AdminScreen";
 import EmployeesScreen from "@/components/screens/employees/EmployeesScreen";
@@ -20,6 +21,7 @@ import FinanceScreen from "@/components/screens/finance/FinanceScreen";
 import QuotesScreen from "@/components/screens/quotes/QuotesScreen";
 
 const LIVE_SCREENS: Partial<Record<ScreenKey, React.ComponentType>> = {
+  inbox: InboxScreen,
   tickets: TicketsScreen,
   admin: AdminScreen,
   employees: EmployeesScreen,
